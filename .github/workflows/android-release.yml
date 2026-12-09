@@ -4,8 +4,8 @@ name: Build and Release STUDIQ
 on:
   workflow_dispatch:
   push:
-    tags:
-      - "build-*"
+    branches:
+      - main
 
 permissions:
   contents: write
@@ -25,6 +25,9 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -33,11 +36,9 @@ jobs:
           cache: true
 
       - name: Install Android SDK 37
-        run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-37"
+        run: sdkmanager "platforms;android-37"
 
-      - name: Install dependencies
+      - name: Install Flutter dependencies
         run: flutter pub get
 
       - name: Build release APK
@@ -52,4 +53,5 @@ jobs:
           tag_name: STUDIQ
           name: STUDIQ
           make_latest: true
+          fail_on_unmatched_files: true
           files: STUDIQ.apk
