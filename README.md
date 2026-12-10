@@ -61,7 +61,7 @@ Turn your reviewers into different ways to practice:
 | XML                         | Word document parsing        |
 | File Picker                 | Document importing           |
 | Flutter Local Notifications | Study reminders              |
-| Plus Jakarta Sans           | Application typography       |
+
 
 ## How Study Generation Works
 
