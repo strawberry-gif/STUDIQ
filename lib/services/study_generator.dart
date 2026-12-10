@@ -141,7 +141,7 @@ class StudyGenerator {
     'all', 'some', 'many', 'most', 'such', 'both', 'each', 'every', 'may', 'might',
     'should', 'must', 'but', 'and', 'or', 'so', 'however', 'although', 'while',
     'this', 'these', 'those', 'it', 'they', 'he', 'she', 'we', 'you', 'i', 'its',
-    'their', 'his', 'her', 'our', 'your', 'my', 'one', 'another', 'other', 'there',
+    'their', 'his', 'her', 'our', 'your', 'my', 'one', 'another', 'other',
   };
   static final _verbPattern = RegExp(
     r'\s(is defined as|are defined as|is known as|are known as|is called|are called|can be defined as|refers to|is referred to as|are referred to as|means|is|are)\s',
