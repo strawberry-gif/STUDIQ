@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../core/design.dart';
@@ -27,9 +28,9 @@ class _GwaScreenState extends State<GwaScreen> {
   int? _selectedId;
 
   Future<_GwaData> _load(AppController c) async => _GwaData(
-    semesters: await c.repo.listSemesters(),
-    subjects: await c.repo.allSubjects(),
-  );
+        semesters: await c.repo.listSemesters(),
+        subjects: await c.repo.allSubjects(),
+      );
 
   Future<void> _addSemester(AppController c) async {
     final name = await promptText(
@@ -38,10 +39,15 @@ class _GwaScreenState extends State<GwaScreen> {
       hint: 'e.g. 1st Semester 2026-2027',
       confirmLabel: 'Add',
     );
+
     if (name == null || name.isEmpty) return;
+
     final id = await c.repo.addSemester(name);
     c.bump();
-    if (mounted) setState(() => _selectedId = id);
+
+    if (mounted) {
+      setState(() => _selectedId = id);
+    }
   }
 
   Future<void> _semesterMenu(
@@ -56,13 +62,16 @@ class _GwaScreenState extends State<GwaScreen> {
           title: 'Rename semester',
           initial: semester.name,
         );
+
         if (name != null && name.isNotEmpty) {
           await c.repo.renameSemester(semester.id!, name);
           c.bump();
         }
+
       case 'current':
         await c.repo.setCurrentSemester(semester.id!);
         c.bump();
+
       case 'delete':
         final ok = await confirmAction(
           context,
@@ -71,9 +80,15 @@ class _GwaScreenState extends State<GwaScreen> {
           confirmLabel: 'Delete',
           destructive: true,
         );
+
         if (!ok) return;
+
         await c.repo.deleteSemester(semester.id!);
-        if (mounted) setState(() => _selectedId = null);
+
+        if (mounted) {
+          setState(() => _selectedId = null);
+        }
+
         c.bump();
     }
   }
@@ -85,15 +100,20 @@ class _GwaScreenState extends State<GwaScreen> {
   }) async {
     final scale = c.gradeScale;
     final name = TextEditingController(text: subject?.name ?? '');
+
     final units = TextEditingController(
       text: subject == null ? '' : _num(subject.units),
     );
+
     final grade = TextEditingController(
       text: subject == null ? '' : _num(subject.grade),
     );
+
     final formKey = GlobalKey<FormState>();
+
     double? parse(String? v) =>
         double.tryParse((v ?? '').trim().replaceAll(',', '.'));
+
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -119,9 +139,13 @@ class _GwaScreenState extends State<GwaScreen> {
               TextFormField(
                 controller: name,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Subject name'),
+                decoration: const InputDecoration(
+                  labelText: 'Subject name',
+                ),
                 validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Enter a subject name' : null,
+                    (v == null || v.trim().isEmpty)
+                        ? 'Enter a subject name'
+                        : null,
               ),
               const SizedBox(height: 12),
               Row(
@@ -129,7 +153,8 @@ class _GwaScreenState extends State<GwaScreen> {
                   Expanded(
                     child: TextFormField(
                       controller: units,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(labelText: 'Units'),
                       validator: (v) {
                         final n = parse(v);
@@ -143,7 +168,8 @@ class _GwaScreenState extends State<GwaScreen> {
                   Expanded(
                     child: TextFormField(
                       controller: grade,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
                         labelText: 'Grade',
                         helperText: '${_num(scale.min)} to ${_num(scale.max)}',
@@ -177,6 +203,7 @@ class _GwaScreenState extends State<GwaScreen> {
         ),
       ),
     );
+
     if (saved == true) {
       await c.repo.saveSubject(
         GradedSubject(
@@ -187,33 +214,41 @@ class _GwaScreenState extends State<GwaScreen> {
           grade: parse(grade.text)!,
         ),
       );
+
       c.bump();
     }
+
     name.dispose();
     units.dispose();
     grade.dispose();
   }
 
-  String _num(double v) => v == v.roundToDouble() && v.abs() >= 10
-      ? v.toInt().toString()
-      : v.toString();
+  String _num(double v) =>
+      v == v.roundToDouble() && v.abs() >= 10
+          ? v.toInt().toString()
+          : v.toString();
 
   @override
   Widget build(BuildContext context) {
     final c = AppScope.of(context);
+
     return Loader<_GwaData>(
       load: () => _load(c),
       builder: (context, data) {
         Semester? selected;
+
         for (final s in data.semesters) {
           if (s.id == _selectedId) selected = s;
         }
+
         if (selected == null) {
           for (final s in data.semesters) {
             if (s.isCurrent) selected = s;
           }
         }
+
         selected ??= data.semesters.isEmpty ? null : data.semesters.first;
+
         return PageScaffold(
           title: 'GWA',
           subtitle: c.gradeScale.name,
@@ -255,27 +290,40 @@ class _GwaScreenState extends State<GwaScreen> {
     final gwa = GwaCalculator.gwa(subjects);
     final units = GwaCalculator.totalUnits(subjects);
     final passing = gwa != null && scale.isPassing(gwa);
+
     GradedSubject? best;
     GradedSubject? worst;
+
     for (final s in subjects) {
-      if (best == null || scale.isBetter(s.grade, best.grade)) best = s;
-      if (worst == null || scale.isBetter(worst.grade, s.grade)) worst = s;
+      if (best == null || scale.isBetter(s.grade, best.grade)) {
+        best = s;
+      }
+
+      if (worst == null || scale.isBetter(worst.grade, s.grade)) {
+        worst = s;
+      }
     }
+
     final failed = subjects.where((s) => !scale.isPassing(s.grade)).length;
 
     final perSemester = <Semester, double?>{
       for (final s in data.semesters)
         s: GwaCalculator.gwa(data.forSemester(s.id!)),
     };
+
     final cumulative = GwaCalculator.gwa(data.subjects);
+
     Semester? bestSemester;
+
     for (final entry in perSemester.entries) {
       if (entry.value == null) continue;
+
       if (bestSemester == null ||
           scale.isBetter(entry.value!, perSemester[bestSemester]!)) {
         bestSemester = entry.key;
       }
     }
+
     final chronological = data.semesters.reversed.toList();
 
     return [
@@ -318,13 +366,19 @@ class _GwaScreenState extends State<GwaScreen> {
                 PopupMenuButton<String>(
                   onSelected: (v) => _semesterMenu(v, selected, c),
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'rename', child: Text('Rename')),
+                    const PopupMenuItem(
+                      value: 'rename',
+                      child: Text('Rename'),
+                    ),
                     if (!selected.isCurrent)
                       const PopupMenuItem(
                         value: 'current',
                         child: Text('Set as current'),
                       ),
-                    const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Delete'),
+                    ),
                   ],
                 ),
               ],
@@ -377,7 +431,18 @@ class _GwaScreenState extends State<GwaScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: AppCard(
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _SubjectGradebook(controller: c, subject: s))).then((_) => c.bump()),
+              onTap: () {
+                Navigator.of(context)
+                    .push(
+                      MaterialPageRoute(
+                        builder: (_) => _SubjectGradebook(
+                          controller: c,
+                          subject: s,
+                        ),
+                      ),
+                    )
+                    .then((_) => c.bump());
+              },
               child: Row(
                 children: [
                   Expanded(
@@ -388,7 +453,9 @@ class _GwaScreenState extends State<GwaScreen> {
                         const SizedBox(height: 2),
                         Text(
                           '${_num(s.units)} units',
-                          style: context.text.bodySmall?.copyWith(color: p.muted),
+                          style: context.text.bodySmall?.copyWith(
+                            color: p.muted,
+                          ),
                         ),
                       ],
                     ),
@@ -409,11 +476,16 @@ class _GwaScreenState extends State<GwaScreen> {
                         confirmLabel: 'Delete',
                         destructive: true,
                       );
+
                       if (!ok) return;
+
                       await c.repo.deleteSubject(s.id!);
                       c.bump();
                     },
-                    icon: Icon(Icons.delete_outline_rounded, color: p.faint),
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      color: p.faint,
+                    ),
                   ),
                 ],
               ),
@@ -428,7 +500,8 @@ class _GwaScreenState extends State<GwaScreen> {
                 Expanded(
                   child: _Summary(
                     label: 'Cumulative GWA',
-                    value: cumulative == null ? '--' : scale.format(cumulative),
+                    value:
+                        cumulative == null ? '--' : scale.format(cumulative),
                   ),
                 ),
                 Expanded(
@@ -455,32 +528,47 @@ class _GwaScreenState extends State<GwaScreen> {
           builder: (context) {
             final s = chronological[i];
             final value = perSemester[s];
+
             double? previous;
+
             for (var j = i - 1; j >= 0; j--) {
               final v = perSemester[chronological[j]];
+
               if (v != null) {
                 previous = v;
                 break;
               }
             }
+
             IconData? trend;
             Color? trendColor;
+
             if (value != null && previous != null && value != previous) {
               final better = scale.isBetter(value, previous);
-              trend = better ? Icons.trending_up_rounded : Icons.trending_down_rounded;
+              trend = better
+                  ? Icons.trending_up_rounded
+                  : Icons.trending_down_rounded;
               trendColor = better ? p.success : p.danger;
             }
+
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: AppCard(
                 onTap: () => setState(() => _selectedId = s.id),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(s.name, style: context.text.titleSmall),
+                      child: Text(
+                        s.name,
+                        style: context.text.titleSmall,
+                      ),
                     ),
-                    if (trend != null) Icon(trend, color: trendColor, size: 20),
+                    if (trend != null)
+                      Icon(trend, color: trendColor, size: 20),
                     const SizedBox(width: 8),
                     Text(
                       value == null ? '--' : scale.format(value),
@@ -497,7 +585,10 @@ class _GwaScreenState extends State<GwaScreen> {
 }
 
 class _Summary extends StatelessWidget {
-  const _Summary({required this.label, required this.value});
+  const _Summary({
+    required this.label,
+    required this.value,
+  });
 
   final String label;
   final String value;
@@ -510,18 +601,24 @@ class _Summary extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           label,
-          style: context.text.bodySmall?.copyWith(color: context.palette.muted),
+          style: context.text.bodySmall?.copyWith(
+            color: context.palette.muted,
+          ),
         ),
       ],
     );
   }
 }
 
-
 class _SubjectGradebook extends StatefulWidget {
-  const _SubjectGradebook({required this.controller, required this.subject});
+  const _SubjectGradebook({
+    required this.controller,
+    required this.subject,
+  });
+
   final AppController controller;
   final GradedSubject subject;
+
   @override
   State<_SubjectGradebook> createState() => _SubjectGradebookState();
 }
@@ -531,86 +628,319 @@ class _SubjectGradebookState extends State<_SubjectGradebook> {
   List<GradeCategory> _categories = [];
   Map<int, List<GradeAssessment>> _records = {};
   double? _weighted;
-  double get _weightTotal => _categories.fold(0, (v, c) => v + c.weight);
+
+  double get _weightTotal =>
+      _categories.fold(0, (v, c) => v + c.weight);
 
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() {
+    super.initState();
+    _load();
+  }
 
   Future<void> _load() async {
     final repo = widget.controller.repo;
+
     var cats = await repo.categoriesForSubject(widget.subject.id!);
+
     if (cats.isEmpty) {
-      const defaults = [('Quizzes', 20.0), ('Activities', 20.0), ('Assignments', 10.0), ('Projects', 20.0), ('Exams', 30.0)];
+      const defaults = [
+        ('Quizzes', 20.0),
+        ('Activities', 20.0),
+        ('Assignments', 10.0),
+        ('Projects', 20.0),
+        ('Exams', 30.0),
+      ];
+
       for (var i = 0; i < defaults.length; i++) {
-        await repo.addGradeCategory(GradeCategory(subjectId: widget.subject.id!, name: defaults[i].$1, weight: defaults[i].$2, sortOrder: i));
+        await repo.addGradeCategory(
+          GradeCategory(
+            subjectId: widget.subject.id!,
+            name: defaults[i].$1,
+            weight: defaults[i].$2,
+            sortOrder: i,
+          ),
+        );
       }
+
       cats = await repo.categoriesForSubject(widget.subject.id!);
     }
+
     final records = <int, List<GradeAssessment>>{};
     final grades = <CategoryGrade>[];
+
     for (final cat in cats) {
       final list = await repo.assessmentsForCategory(cat.id!);
       records[cat.id!] = list;
-      grades.add(CategoryGrade(category: cat, assessments: list));
+      grades.add(
+        CategoryGrade(
+          category: cat,
+          assessments: list,
+        ),
+      );
     }
+
     if (!mounted) return;
-    setState(() { _categories = cats; _records = records; _weighted = GradeCalculator.weightedPercentage(grades); _loading = false; });
+
+    setState(() {
+      _categories = cats;
+      _records = records;
+      _weighted = GradeCalculator.weightedPercentage(grades);
+      _loading = false;
+    });
   }
 
   Future<void> _editCategory(GradeCategory? category) async {
     final name = TextEditingController(text: category?.name ?? '');
-    final weight = TextEditingController(text: category == null ? '' : _num(category.weight));
+
+    final weight = TextEditingController(
+      text: category == null ? '' : _num(category.weight),
+    );
+
     final form = GlobalKey<FormState>();
-    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: Text(category == null ? 'Add grading category' : 'Edit category'),
-      content: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Category name'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
-        TextFormField(controller: weight, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Weight (%)'), validator: (v) { final n = double.tryParse(v ?? ''); return n == null || n < 0 || n > 100 ? 'Enter 0–100' : null; }),
-      ])),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(ctx, true); }, child: const Text('Save'))],
-    ));
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          category == null ? 'Add grading category' : 'Edit category',
+        ),
+        content: Form(
+          key: form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: name,
+                decoration: const InputDecoration(
+                  labelText: 'Category name',
+                ),
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Required' : null,
+              ),
+              TextFormField(
+                controller: weight,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'Weight (%)',
+                ),
+                validator: (v) {
+                  final n = double.tryParse(v ?? '');
+                  return n == null || n < 0 || n > 100
+                      ? 'Enter 0–100'
+                      : null;
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (form.currentState!.validate()) {
+                Navigator.pop(ctx, true);
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+
     if (ok == true) {
-      final item = GradeCategory(id: category?.id, subjectId: widget.subject.id!, name: name.text.trim(), weight: double.parse(weight.text), sortOrder: category?.sortOrder ?? _categories.length);
-      if (category == null) { await widget.controller.repo.addGradeCategory(item); } else { await widget.controller.repo.updateGradeCategory(item); }
+      final item = GradeCategory(
+        id: category?.id,
+        subjectId: widget.subject.id!,
+        name: name.text.trim(),
+        weight: double.parse(weight.text),
+        sortOrder: category?.sortOrder ?? _categories.length,
+      );
+
+      if (category == null) {
+        await widget.controller.repo.addGradeCategory(item);
+      } else {
+        await widget.controller.repo.updateGradeCategory(item);
+      }
+
       await _load();
     }
-    name.dispose(); weight.dispose();
+
+    name.dispose();
+    weight.dispose();
   }
 
-  Future<void> _addAssessment(GradeCategory category, [GradeAssessment? old]) async {
+  Future<void> _addAssessment(
+    GradeCategory category, [
+    GradeAssessment? old,
+  ]) async {
     final title = TextEditingController(text: old?.title ?? '');
-    final score = TextEditingController(text: old == null ? '' : _num(old.score));
-    final total = TextEditingController(text: old == null ? '' : _num(old.total));
+
+    final score = TextEditingController(
+      text: old == null ? '' : _num(old.score),
+    );
+
+    final total = TextEditingController(
+      text: old == null ? '' : _num(old.total),
+    );
+
     final notes = TextEditingController(text: old?.notes ?? '');
     final form = GlobalKey<FormState>();
-    final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (ctx) => Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
-      child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(old == null ? 'Record ${category.name}' : 'Edit score', style: ctx.text.titleLarge), const SizedBox(height: 12),
-        TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Assessment name (e.g. Quiz 1)'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
-        const SizedBox(height: 8), Row(children: [Expanded(child: TextFormField(controller: score, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Score earned'), validator: (v) { final n = double.tryParse(v ?? ''); final t = double.tryParse(total.text); return n == null || n < 0 || (t != null && n > t) ? 'Invalid score' : null; })), const SizedBox(width: 12), Expanded(child: TextFormField(controller: total, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Total points'), validator: (v) { final n = double.tryParse(v ?? ''); return n == null || n <= 0 || (double.tryParse(score.text) ?? 0) > n ? 'Invalid total' : null; }))]),
-        const SizedBox(height: 8), TextFormField(controller: notes, decoration: const InputDecoration(labelText: 'Notes (optional)')),
-        const SizedBox(height: 16), SizedBox(width: double.infinity, child: FilledButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(ctx, true); }, child: const Text('Save score'))),
-      ])),
-    ));
+
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          20 + MediaQuery.of(ctx).viewInsets.bottom,
+        ),
+        child: Form(
+          key: form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                old == null
+                    ? 'Record ${category.name}'
+                    : 'Edit score',
+                style: ctx.text.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: title,
+                decoration: const InputDecoration(
+                  labelText: 'Assessment name (e.g. Quiz 1)',
+                ),
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Required' : null,
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: score,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(
+                        labelText: 'Score earned',
+                      ),
+                      validator: (v) {
+                        final n = double.tryParse(v ?? '');
+                        final t = double.tryParse(total.text);
+
+                        return n == null ||
+                                n < 0 ||
+                                (t != null && n > t)
+                            ? 'Invalid score'
+                            : null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: total,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(
+                        labelText: 'Total points',
+                      ),
+                      validator: (v) {
+                        final n = double.tryParse(v ?? '');
+
+                        return n == null ||
+                                n <= 0 ||
+                                (double.tryParse(score.text) ?? 0) > n
+                            ? 'Invalid total'
+                            : null;
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: notes,
+                decoration: const InputDecoration(
+                  labelText: 'Notes (optional)',
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () {
+                    if (form.currentState!.validate()) {
+                      Navigator.pop(ctx, true);
+                    }
+                  },
+                  child: const Text('Save score'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
     if (ok == true) {
-      final item = GradeAssessment(id: old?.id, categoryId: category.id!, title: title.text.trim(), score: double.parse(score.text), total: double.parse(total.text), notes: notes.text.trim(), recordedAt: old?.recordedAt ?? DateTime.now());
-      if (old == null) { await widget.controller.repo.addGradeAssessment(item); } else { await widget.controller.repo.updateGradeAssessment(item); }
+      final item = GradeAssessment(
+        id: old?.id,
+        categoryId: category.id!,
+        title: title.text.trim(),
+        score: double.parse(score.text),
+        total: double.parse(total.text),
+        notes: notes.text.trim(),
+        recordedAt: old?.recordedAt ?? DateTime.now(),
+      );
+
+      if (old == null) {
+        await widget.controller.repo.addGradeAssessment(item);
+      } else {
+        await widget.controller.repo.updateGradeAssessment(item);
+      }
+
       await _load();
     }
-    title.dispose(); score.dispose(); total.dispose(); notes.dispose();
+
+    title.dispose();
+    score.dispose();
+    total.dispose();
+    notes.dispose();
   }
 
-  String _num(double n) => n.toStringAsFixed(n == n.roundToDouble() ? 0 : 2);
+  String _num(double n) =>
+      n.toStringAsFixed(n == n.roundToDouble() ? 0 : 2);
 
   Future<void> _targetScore(GradeCategory category) async {
     final records = _records[category.id!] ?? [];
-    final earned = records.fold<double>(0, (sum, a) => sum + a.score);
-    final possible = records.fold<double>(0, (sum, a) => sum + a.total);
+
+    final earned = records.fold<double>(
+      0,
+      (sum, a) => sum + a.score,
+    );
+
+    final possible = records.fold<double>(
+      0,
+      (sum, a) => sum + a.total,
+    );
+
     final nextTotal = TextEditingController(text: '100');
     final target = TextEditingController(text: '85');
     final form = GlobalKey<FormState>();
+
     double? neededScore;
+
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -621,24 +951,36 @@ class _SubjectGradebookState extends State<_SubjectGradebook> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Current record: ${_num(earned)} / ${_num(possible)} points'),
+                Text(
+                  'Current record: ${_num(earned)} / ${_num(possible)} points',
+                ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: nextTotal,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Upcoming assessment total points'),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Upcoming assessment total points',
+                  ),
                   validator: (v) {
                     final n = double.tryParse(v ?? '');
-                    return n == null || n <= 0 ? 'Enter a value above 0' : null;
+                    return n == null || n <= 0
+                        ? 'Enter a value above 0'
+                        : null;
                   },
                 ),
                 TextFormField(
                   controller: target,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Target category percentage'),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Target category percentage',
+                  ),
                   validator: (v) {
                     final n = double.tryParse(v ?? '');
-                    return n == null || n < 0 || n > 100 ? 'Enter 0–100' : null;
+                    return n == null || n < 0 || n > 100
+                        ? 'Enter 0–100'
+                        : null;
                   },
                 ),
                 if (neededScore != null) ...[
@@ -654,16 +996,21 @@ class _SubjectGradebookState extends State<_SubjectGradebook> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Close')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Close'),
+            ),
             FilledButton(
               onPressed: () {
                 if (!form.currentState!.validate()) return;
+
                 final result = GwaTargetCalculator.requiredScore(
                   currentEarned: earned,
                   currentPossible: possible,
                   nextPossible: double.parse(nextTotal.text),
                   targetPercent: double.parse(target.text),
                 );
+
                 refresh(() => neededScore = result ?? double.nan);
               },
               child: const Text('Calculate'),
@@ -672,6 +1019,7 @@ class _SubjectGradebookState extends State<_SubjectGradebook> {
         ),
       ),
     );
+
     nextTotal.dispose();
     target.dispose();
   }
@@ -679,27 +1027,183 @@ class _SubjectGradebookState extends State<_SubjectGradebook> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+
     return Scaffold(
-      appBar: AppBar(title: Text(widget.subject.name), actions: [IconButton(tooltip: 'Add category', onPressed: () => _editCategory(null), icon: const Icon(Icons.tune_rounded))]),
-      body: _loading ? const Center(child: CircularProgressIndicator()) : ListView(padding: const EdgeInsets.all(16), children: [
-        AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Weighted grade', style: context.text.titleSmall), const SizedBox(height: 4),
-          Text(_weighted == null ? '--' : '${_weighted!.toStringAsFixed(2)}%', style: context.text.displayMedium),
-          const SizedBox(height: 6), Text(_weighted == null ? 'Add at least one score in every category and make sure category weights total 100%.' : 'Calculated from your category weights and recorded assessment scores.', style: context.text.bodySmall?.copyWith(color: p.muted)),
-          const SizedBox(height: 8), Pill('Weights: ${_weightTotal.toStringAsFixed(1)}% / 100%', color: (_weightTotal - 100).abs() < .01 ? p.success : p.warning),
-        ])),
-        const SectionLabel('Grading criteria'),
-        for (final cat in _categories) Padding(padding: const EdgeInsets.only(bottom: 10), child: AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [Expanded(child: Text(cat.name, style: context.text.titleSmall)), Text('${_num(cat.weight)}%', style: context.text.titleSmall), PopupMenuButton<String>(onSelected: (v) async { if (v == 'edit') await _editCategory(cat); if (v == 'delete') { await widget.controller.repo.deleteGradeCategory(cat.id!); await _load(); } }, itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Edit')), PopupMenuItem(value: 'delete', child: Text('Delete'))])]),
-          const SizedBox(height: 2), Text('Recorded: ${( _records[cat.id!] ?? []).length} assessment(s)', style: context.text.bodySmall?.copyWith(color: p.muted)),
-          const SizedBox(height: 8), for (final a in _records[cat.id!] ?? []) ListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text(a.title), subtitle: Text(a.notes.isEmpty ? '${_num(a.score)} / ${_num(a.total)} points' : '${_num(a.score)} / ${_num(a.total)} · ${a.notes}'), trailing: Row(mainAxisSize: MainAxisSize.min, children: [Text('${a.percentage.toStringAsFixed(1)}%'), PopupMenuButton<String>(onSelected: (v) async { if (v == 'edit') await _addAssessment(cat, a); if (v == 'delete') { await widget.controller.repo.deleteGradeAssessment(a.id!); await _load(); } }, itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Edit')), PopupMenuItem(value: 'delete', child: Text('Delete'))])])]),
-          Wrap(spacing: 8, children: [
-            TextButton.icon(onPressed: () => _addAssessment(cat), icon: const Icon(Icons.add_rounded), label: Text('Add ${cat.name} score')),
-            TextButton.icon(onPressed: () => _targetScore(cat), icon: const Icon(Icons.flag_outlined), label: const Text('Target score')),
-          ]),
-        ]))),
-        const SizedBox(height: 8), Text('Tip: The weighted grade is calculated only when every category has at least one recorded assessment and all category weights add up to exactly 100%.', style: context.text.bodySmall?.copyWith(color: p.muted)),
-      ]),
+      appBar: AppBar(
+        title: Text(widget.subject.name),
+        actions: [
+          IconButton(
+            tooltip: 'Add category',
+            onPressed: () => _editCategory(null),
+            icon: const Icon(Icons.tune_rounded),
+          ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Weighted grade',
+                        style: context.text.titleSmall,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _weighted == null
+                            ? '--'
+                            : '${_weighted!.toStringAsFixed(2)}%',
+                        style: context.text.displayMedium,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _weighted == null
+                            ? 'Add at least one score in every category and make sure category weights total 100%.'
+                            : 'Calculated from your category weights and recorded assessment scores.',
+                        style: context.text.bodySmall?.copyWith(
+                          color: p.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Pill(
+                        'Weights: ${_weightTotal.toStringAsFixed(1)}% / 100%',
+                        color: (_weightTotal - 100).abs() < .01
+                            ? p.success
+                            : p.warning,
+                      ),
+                    ],
+                  ),
+                ),
+                const SectionLabel('Grading criteria'),
+                for (final cat in _categories)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  cat.name,
+                                  style: context.text.titleSmall,
+                                ),
+                              ),
+                              Text(
+                                '${_num(cat.weight)}%',
+                                style: context.text.titleSmall,
+                              ),
+                              PopupMenuButton<String>(
+                                onSelected: (v) async {
+                                  if (v == 'edit') {
+                                    await _editCategory(cat);
+                                  }
+
+                                  if (v == 'delete') {
+                                    await widget.controller.repo
+                                        .deleteGradeCategory(cat.id!);
+                                    await _load();
+                                  }
+                                },
+                                itemBuilder: (_) => const [
+                                  PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text('Edit'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text('Delete'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Recorded: ${(_records[cat.id!] ?? []).length} assessment(s)',
+                            style: context.text.bodySmall?.copyWith(
+                              color: p.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+
+                          // Fixed assessment list and popup menu.
+                          for (final a in _records[cat.id!] ?? [])
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              dense: true,
+                              title: Text(a.title),
+                              subtitle: Text(
+                                a.notes.isEmpty
+                                    ? '${_num(a.score)} / ${_num(a.total)} points'
+                                    : '${_num(a.score)} / ${_num(a.total)} · ${a.notes}',
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '${a.percentage.toStringAsFixed(1)}%',
+                                  ),
+                                  PopupMenuButton<String>(
+                                    onSelected: (v) async {
+                                      if (v == 'edit') {
+                                        await _addAssessment(cat, a);
+                                      }
+
+                                      if (v == 'delete') {
+                                        await widget.controller.repo
+                                            .deleteGradeAssessment(a.id!);
+                                        await _load();
+                                      }
+                                    },
+                                    itemBuilder: (_) => const [
+                                      PopupMenuItem(
+                                        value: 'edit',
+                                        child: Text('Edit'),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'delete',
+                                        child: Text('Delete'),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              TextButton.icon(
+                                onPressed: () => _addAssessment(cat),
+                                icon: const Icon(Icons.add_rounded),
+                                label: Text('Add ${cat.name} score'),
+                              ),
+                              TextButton.icon(
+                                onPressed: () => _targetScore(cat),
+                                icon: const Icon(Icons.flag_outlined),
+                                label: const Text('Target score'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Text(
+                  'Tip: The weighted grade is calculated only when every category has at least one recorded assessment and all category weights add up to exactly 100%.',
+                  style: context.text.bodySmall?.copyWith(
+                    color: p.muted,
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }
