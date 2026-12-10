@@ -159,12 +159,9 @@ class AppController extends ChangeNotifier {
     final ext = p.extension(fileName).replaceAll('.', '').toLowerCase();
     final document = await DocumentExtractor.extract(bytes, ext);
     final result = await compute(_generateInIsolate, document.text);
-    if (result.isEmpty) {
+       if (result.isEmpty) {
       throw const ExtractionException(
-        'STUDIQ read the document, but could not identify enough reliable '
-        'study material to create activities. Try a text-based PDF or DOCX '
-        with complete paragraphs, headings, and lists. Nothing was made up, '
-        so nothing was saved.',
+        'STUDIQ read the document, but could not identify enough reliable study material to create activities. Try a text-based PDF or DOCX with complete paragraphs, headings, and lists. Nothing was made up, so nothing was saved.',
       );
     }
     final dir = await getApplicationDocumentsDirectory();
