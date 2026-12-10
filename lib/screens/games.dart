@@ -92,7 +92,7 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
 
   Future<void> _load() async {
     final c = AppScope.read(context);
-    final items = await c.repo.loadItems(
+    var items = await c.repo.loadItems(
       widget.materialId,
       type: ItemType.flashcard,
     );
