@@ -51,8 +51,14 @@ jobs:
 
       - name: Install Android SDK platform
         run: |
-          sdkmanager --channel=3 "platforms;android-37" "build-tools;37.0.0"
+          sdkmanager --channel=3 "platforms;android-37.0" "build-tools;37.0.0"
           yes | sdkmanager --channel=3 --licenses
+
+      - name: Verify Android SDK
+        run: |
+          sdkmanager --list_installed
+          test -d "$ANDROID_HOME/platforms/android-37.0"
+          test -d "$ANDROID_HOME/build-tools/37.0.0"
 
       - name: Check Flutter installation
         run: flutter doctor -v
