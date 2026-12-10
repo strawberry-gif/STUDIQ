@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -216,6 +217,7 @@ class StudiqPalette extends ThemeExtension<StudiqPalette> {
   @override
   StudiqPalette lerp(ThemeExtension<StudiqPalette>? other, double t) {
     if (other is! StudiqPalette) return this;
+
     return StudiqPalette(
       background: Color.lerp(background, other.background, t)!,
       backgroundTop: Color.lerp(backgroundTop, other.backgroundTop, t)!,
@@ -267,6 +269,7 @@ extension StudiqContext on BuildContext {
 }
 
 abstract final class AppTheme {
+  static const String font = 'Roboto';
 
   static ThemeData light() => _build(StudiqPalette.light, Brightness.light);
   static ThemeData dark() => _build(StudiqPalette.dark, Brightness.dark);
@@ -315,93 +318,107 @@ abstract final class AppTheme {
 
     final text = TextTheme(
       displayLarge: TextStyle(
-          fontSize: 38,
+        fontFamily: font,
+        fontSize: 38,
         height: 1.08,
         fontWeight: FontWeight.w800,
         letterSpacing: -1.4,
         color: palette.ink,
       ),
       displayMedium: TextStyle(
-          fontSize: 32,
+        fontFamily: font,
+        fontSize: 32,
         height: 1.1,
         fontWeight: FontWeight.w800,
         letterSpacing: -1.1,
         color: palette.ink,
       ),
       headlineLarge: TextStyle(
-          fontSize: 28,
+        fontFamily: font,
+        fontSize: 28,
         height: 1.14,
         fontWeight: FontWeight.w800,
         letterSpacing: -0.9,
         color: palette.ink,
       ),
       headlineMedium: TextStyle(
-          fontSize: 23,
+        fontFamily: font,
+        fontSize: 23,
         height: 1.18,
         fontWeight: FontWeight.w800,
         letterSpacing: -0.6,
         color: palette.ink,
       ),
       headlineSmall: TextStyle(
-          fontSize: 20,
+        fontFamily: font,
+        fontSize: 20,
         height: 1.2,
         fontWeight: FontWeight.w800,
         letterSpacing: -0.4,
         color: palette.ink,
       ),
       titleLarge: TextStyle(
-          fontSize: 17,
+        fontFamily: font,
+        fontSize: 17,
         height: 1.28,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.25,
         color: palette.ink,
       ),
       titleMedium: TextStyle(
-          fontSize: 15,
+        fontFamily: font,
+        fontSize: 15,
         height: 1.32,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.15,
         color: palette.ink,
       ),
       titleSmall: TextStyle(
-          fontSize: 13,
+        fontFamily: font,
+        fontSize: 13,
         height: 1.3,
         fontWeight: FontWeight.w700,
         color: palette.ink,
       ),
       bodyLarge: TextStyle(
-          fontSize: 15,
+        fontFamily: font,
+        fontSize: 15,
         height: 1.5,
         fontWeight: FontWeight.w500,
         color: palette.ink,
       ),
       bodyMedium: TextStyle(
-          fontSize: 13.5,
+        fontFamily: font,
+        fontSize: 13.5,
         height: 1.5,
         fontWeight: FontWeight.w500,
         color: palette.ink,
       ),
       bodySmall: TextStyle(
-          fontSize: 12,
+        fontFamily: font,
+        fontSize: 12,
         height: 1.45,
         fontWeight: FontWeight.w500,
         color: palette.muted,
       ),
       labelLarge: TextStyle(
-          fontSize: 14,
+        fontFamily: font,
+        fontSize: 14,
         height: 1.2,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.1,
         color: palette.ink,
       ),
       labelMedium: TextStyle(
-          fontSize: 12,
+        fontFamily: font,
+        fontSize: 12,
         height: 1.2,
         fontWeight: FontWeight.w700,
         color: palette.ink,
       ),
       labelSmall: TextStyle(
-          fontSize: 10.5,
+        fontFamily: font,
+        fontSize: 10.5,
         height: 1.2,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.9,
@@ -513,7 +530,8 @@ abstract final class AppTheme {
           minimumSize: const Size(0, 52),
           shape: const StadiumBorder(),
           textStyle: TextStyle(
-                  fontSize: 15,
+            fontFamily: font,
+            fontSize: 15,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -525,7 +543,8 @@ abstract final class AppTheme {
           side: BorderSide(color: palette.border, width: 1.4),
           shape: const StadiumBorder(),
           textStyle: TextStyle(
-                  fontSize: 15,
+            fontFamily: font,
+            fontSize: 15,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -535,7 +554,8 @@ abstract final class AppTheme {
           foregroundColor: palette.accent,
           shape: const StadiumBorder(),
           textStyle: TextStyle(
-                  fontSize: 13.5,
+            fontFamily: font,
+            fontSize: 13.5,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -549,7 +569,8 @@ abstract final class AppTheme {
         elevation: 6,
         highlightElevation: 6,
         extendedTextStyle: TextStyle(
-              fontSize: 15,
+          fontFamily: font,
+          fontSize: 15,
           fontWeight: FontWeight.w800,
         ),
         shape: const StadiumBorder(),
@@ -608,6 +629,7 @@ class _StudiqPageTransitionsBuilder extends PageTransitionsBuilder {
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
+
     return FadeTransition(
       opacity: curved,
       child: SlideTransition(
