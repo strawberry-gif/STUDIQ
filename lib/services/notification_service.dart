@@ -1,0 +1,131 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show Color;
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+class NotificationService {
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
+
+  static const int _timerId = 9000;
+  bool _initialized = false;
+  bool _supported = false;
+
+  bool get isSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  Future<void> initialize() async {
+    if (_initialized) return;
+    _supported = isSupported;
+    if (!_supported) {
+      _initialized = true;
+      return;
+    }
+    try {
+      tzdata.initializeTimeZones();
+      final zone = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(zone.identifier));
+      const android = AndroidInitializationSettings('ic_stat_studiq');
+      await _plugin.initialize(
+        settings: const InitializationSettings(android: android),
+      );
+      final impl = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await impl?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          'studiq_focus',
+          'Focus timer',
+          description: 'Pomodoro session and break alerts.',
+          importance: Importance.high,
+        ),
+      );
+      _initialized = true;
+    } catch (error) {
+      debugPrint('STUDIQ notifications unavailable: $error');
+      _initialized = true;
+    }
+  }
+
+  Future<bool> requestPermission() async {
+    if (!_supported) return false;
+    await initialize();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    return await android?.requestNotificationsPermission() ?? false;
+  }
+
+  Future<bool> areEnabled() async {
+    if (!_supported) return false;
+    await initialize();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    return await android?.areNotificationsEnabled() ?? false;
+  }
+
+  NotificationDetails get _details => const NotificationDetails(
+    android: AndroidNotificationDetails(
+      'studiq_focus',
+      'Focus timer',
+      channelDescription: 'Pomodoro session and break alerts.',
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: 'ic_stat_studiq',
+      color: Color(0xFF6A55D8),
+    ),
+  );
+
+  Future<void> scheduleEnd(
+    DateTime end, {
+    required String title,
+    required String body,
+  }) async {
+    if (!_supported) return;
+    await initialize();
+    try {
+      await _plugin.zonedSchedule(
+        id: _timerId,
+        title: title,
+        body: body,
+        scheduledDate: tz.TZDateTime.from(end, tz.local),
+        notificationDetails: _details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    } catch (error) {
+      debugPrint('STUDIQ could not schedule the timer alert: $error');
+    }
+  }
+
+  Future<void> cancelTimer() async {
+    if (!_supported) return;
+    try {
+      await _plugin.cancel(id: _timerId);
+    } catch (error) {
+      debugPrint('STUDIQ could not cancel the timer alert: $error');
+    }
+  }
+
+  Future<void> showNow({required String title, required String body}) async {
+    if (!_supported) return;
+    await initialize();
+    try {
+      await _plugin.show(
+        id: _timerId,
+        title: title,
+        body: body,
+        notificationDetails: _details,
+      );
+    } catch (error) {
+      debugPrint('STUDIQ could not show the timer alert: $error');
+    }
+  }
+}

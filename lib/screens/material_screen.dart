@@ -1,0 +1,529 @@
+import 'package:flutter/material.dart';
+
+import '../core/design.dart';
+import '../data/models.dart';
+import '../services/study_generator.dart';
+import '../state/app_controller.dart';
+import '../widgets/ui.dart';
+import 'games.dart';
+
+class _MaterialData {
+  const _MaterialData({
+    required this.summary,
+    required this.material,
+    required this.counts,
+    required this.mistakes,
+    required this.facts,
+    required this.attempts,
+  });
+
+  final MaterialSummary summary;
+  final StudyMaterial material;
+  final Map<ItemType, int> counts;
+  final int mistakes;
+  final List<Fact> facts;
+  final List<Attempt> attempts;
+}
+
+class MaterialScreen extends StatefulWidget {
+  const MaterialScreen({super.key, required this.materialId});
+
+  final int materialId;
+
+  @override
+  State<MaterialScreen> createState() => _MaterialScreenState();
+}
+
+class _MaterialScreenState extends State<MaterialScreen> {
+  int _limit = 10;
+  int _timer = 0;
+  bool _busy = false;
+
+  Future<_MaterialData?> _load(AppController c) async {
+    final summary = await c.repo.summaryFor(widget.materialId);
+    final material = await c.repo.getMaterial(widget.materialId);
+    if (summary == null || material == null) return null;
+    return _MaterialData(
+      summary: summary,
+      material: material,
+      counts: await c.repo.typeCounts(widget.materialId),
+      mistakes: await c.repo.mistakeCount(widget.materialId),
+      facts: await c.repo.loadFacts(widget.materialId),
+      attempts: await c.repo.recentAttempts(widget.materialId),
+    );
+  }
+
+  void _open(Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
+  Future<void> _menu(String action, _MaterialData data) async {
+    final c = AppScope.read(context);
+    switch (action) {
+      case 'rename':
+        final title = await promptText(
+          context,
+          title: 'Rename material',
+          initial: data.summary.title,
+        );
+        if (title != null && title.isNotEmpty) {
+          await c.renameMaterial(widget.materialId, title);
+        }
+      case 'regen':
+        final ok = await confirmAction(
+          context,
+          title: 'Regenerate activities?',
+          message:
+              'STUDIQ will rebuild the questions from the saved text. Your progress for this material will be reset.',
+          confirmLabel: 'Regenerate',
+        );
+        if (!ok) return;
+        setState(() => _busy = true);
+        final result = await c.regenerate(widget.materialId);
+        if (!mounted) return;
+        setState(() => _busy = false);
+        showMessage(
+          context,
+          result == null
+              ? 'No reliable questions could be generated.'
+              : 'Rebuilt ${result.items} activities.',
+        );
+      case 'reset':
+        final ok = await confirmAction(
+          context,
+          title: 'Reset progress?',
+          message:
+              'Known cards, mistakes and past scores for this material will be cleared.',
+          confirmLabel: 'Reset',
+          destructive: true,
+        );
+        if (ok) await c.resetProgress(widget.materialId);
+      case 'delete':
+        final ok = await confirmAction(
+          context,
+          title: 'Delete this material?',
+          message:
+              'The extracted text, activities and progress will be removed from this device.',
+          confirmLabel: 'Delete',
+          destructive: true,
+        );
+        if (!ok) return;
+        await c.deleteMaterial(widget.materialId);
+        if (mounted) Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppScope.of(context);
+    return Scaffold(
+      body: Backdrop(
+        child: SafeArea(
+          child: Loader<_MaterialData?>(
+            load: () => _load(c),
+            builder: (context, data) {
+              if (data == null) {
+                return Center(
+                  child: EmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: 'Material not found',
+                    message: 'It may have been deleted.',
+                    actionLabel: 'Go back',
+                    onAction: () => Navigator.of(context).pop(),
+                  ),
+                );
+              }
+              return _body(context, data);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context, _MaterialData data) {
+    final p = context.palette;
+    final s = data.summary;
+    final matchable = matchableFacts(data.facts).length;
+    final mcq = data.counts[ItemType.multipleChoice] ?? 0;
+    final tf = data.counts[ItemType.trueFalse] ?? 0;
+    final ident = data.counts[ItemType.identification] ?? 0;
+    final cards = data.counts[ItemType.flashcard] ?? 0;
+
+    Widget mode({
+      required IconData icon,
+      required String title,
+      required String detail,
+      required bool enabled,
+      required VoidCallback onTap,
+      Color? tint,
+    }) {
+      return AppCard(
+        onTap: enabled ? onTap : null,
+        color: enabled ? null : p.surfaceMuted,
+        padding: const EdgeInsets.all(14),
+        child: Opacity(
+          opacity: enabled ? 1 : 0.55,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: tint ?? p.accent),
+              const SizedBox(height: 10),
+              Text(title, style: context.text.titleSmall),
+              const SizedBox(height: 2),
+              Text(
+                detail,
+                style: context.text.bodySmall?.copyWith(color: p.muted),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final modes = <Widget>[
+      mode(
+        icon: Icons.style_rounded,
+        title: 'Flashcards',
+        detail: cards == 0 ? 'No cards' : '$cards cards',
+        enabled: cards > 0,
+        onTap: () => _open(FlashcardScreen(materialId: widget.materialId)),
+      ),
+      mode(
+        icon: Icons.checklist_rounded,
+        title: 'Multiple choice',
+        detail: mcq == 0 ? 'Needs more terms' : '$mcq questions',
+        enabled: mcq > 0,
+        onTap: () => _startQuiz(QuizMode.multipleChoice),
+      ),
+      mode(
+        icon: Icons.rule_rounded,
+        title: 'True or False',
+        detail: tf == 0 ? 'No statements' : '$tf statements',
+        enabled: tf > 0,
+        onTap: () => _startQuiz(QuizMode.trueFalse),
+      ),
+      mode(
+        icon: Icons.edit_note_rounded,
+        title: 'Identification',
+        detail: ident == 0 ? 'No prompts' : '$ident prompts',
+        enabled: ident > 0,
+        onTap: () => _startQuiz(QuizMode.identification),
+      ),
+      mode(
+        icon: Icons.extension_rounded,
+        title: 'Matching',
+        detail: matchable < 4 ? 'Needs 4+ terms' : '$matchable pairs',
+        enabled: matchable >= 4,
+        onTap: () => _open(
+          MatchingScreen(materialId: widget.materialId, facts: data.facts),
+        ),
+      ),
+      mode(
+        icon: Icons.replay_rounded,
+        title: 'Review mistakes',
+        detail: data.mistakes == 0 ? 'Nothing to review' : '${data.mistakes} to retry',
+        enabled: data.mistakes > 0,
+        tint: p.danger,
+        onTap: () => _startQuiz(QuizMode.review),
+      ),
+    ];
+
+    return Stack(
+      children: [
+        ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+                const Spacer(),
+                PopupMenuButton<String>(
+                  onSelected: (v) => _menu(v, data),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'rename', child: Text('Rename')),
+                    PopupMenuItem(value: 'regen', child: Text('Regenerate activities')),
+                    PopupMenuItem(value: 'reset', child: Text('Reset progress')),
+                    PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  ],
+                ),
+              ],
+            ),
+            Text(s.title, style: context.text.headlineMedium),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              children: [
+                Pill(s.fileType.toUpperCase()),
+                if (data.material.pageCount > 0)
+                  Pill('${data.material.pageCount} pages'),
+                Pill('${s.factCount} key items'),
+              ],
+            ),
+            const SizedBox(height: 18),
+            AppCard(
+              child: Row(
+                children: [
+                  _Stat(label: 'Known', value: '${(s.mastery * 100).round()}%'),
+                  _Stat(
+                    label: 'Accuracy',
+                    value: s.answered == 0 ? '--' : '${(s.accuracy * 100).round()}%',
+                  ),
+                  _Stat(label: 'Answered', value: '${s.answered}'),
+                ],
+              ),
+            ),
+            const SectionLabel('Choose a mode'),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.35,
+              children: modes,
+            ),
+            const SectionLabel('Options'),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Caption('Questions per round'),
+                  const SizedBox(height: 8),
+                  PillSegments<int>(
+                    options: const [
+                      PillOption(10, '10'),
+                      PillOption(20, '20'),
+                      PillOption(0, 'All'),
+                    ],
+                    selected: _limit,
+                    onChanged: (v) => setState(() => _limit = v),
+                  ),
+                  const SizedBox(height: 14),
+                  const Caption('Time per question'),
+                  const SizedBox(height: 8),
+                  PillSegments<int>(
+                    options: const [
+                      PillOption(0, 'Off'),
+                      PillOption(15, '15s'),
+                      PillOption(30, '30s'),
+                      PillOption(60, '60s'),
+                    ],
+                    selected: _timer,
+                    onChanged: (v) => setState(() => _timer = v),
+                  ),
+                ],
+              ),
+            ),
+            if (data.attempts.isNotEmpty) ...[
+              const SectionLabel('Recent rounds'),
+              for (final a in data.attempts)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AppCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            modeLabel(a.mode),
+                            style: context.text.titleSmall,
+                          ),
+                        ),
+                        Text(
+                          '${a.correct}/${a.total}  ·  ${(a.accuracy * 100).round()}%',
+                          style: context.text.bodyMedium,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          relativeDay(a.createdAt),
+                          style: context.text.bodySmall?.copyWith(color: p.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+            const SectionLabel('Inside this material'),
+            _KeyTerms(facts: data.facts),
+            const SizedBox(height: 10),
+            _Outline(text: data.material.text),
+            const SizedBox(height: 10),
+            _TextPreview(text: data.material.text),
+          ],
+        ),
+        if (_busy)
+          Positioned.fill(
+            child: ColoredBox(
+              color: Colors.black26,
+              child: const Center(child: CircularProgressIndicator()),
+            ),
+          ),
+      ],
+    );
+  }
+
+  void _startQuiz(QuizMode mode) {
+    _open(
+      QuizScreen(
+        materialId: widget.materialId,
+        mode: mode,
+        limit: _limit,
+        timerSeconds: _timer,
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(value, style: context.text.headlineSmall),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: context.text.bodySmall?.copyWith(color: context.palette.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _KeyTerms extends StatefulWidget {
+  const _KeyTerms({required this.facts});
+
+  final List<Fact> facts;
+
+  @override
+  State<_KeyTerms> createState() => _KeyTermsState();
+}
+
+class _KeyTermsState extends State<_KeyTerms> {
+  int _shown = 30;
+
+  @override
+  Widget build(BuildContext context) {
+    final terms = widget.facts.where((f) => f.kind != 'statement').toList();
+    final p = context.palette;
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: ExpansionTile(
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Text('Key terms (${terms.length})', style: context.text.titleSmall),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (terms.isEmpty)
+            Text('No terms were found.', style: context.text.bodySmall),
+          for (final f in terms.take(_shown))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(f.term, style: context.text.titleSmall),
+                  Text(
+                    f.definition,
+                    style: context.text.bodySmall?.copyWith(color: p.muted),
+                  ),
+                ],
+              ),
+            ),
+          if (terms.length > _shown)
+            TextButton(
+              onPressed: () => setState(() => _shown += 30),
+              child: const Text('Show more'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Outline extends StatelessWidget {
+  const _Outline({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final headings = StudyGenerator.outline(text);
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: ExpansionTile(
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Text(
+          'Headings (${headings.length})',
+          style: context.text.titleSmall,
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (headings.isEmpty)
+            Text('No headings were detected.', style: context.text.bodySmall),
+          for (final h in headings.take(80))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text('•  $h', style: context.text.bodyMedium),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TextPreview extends StatelessWidget {
+  const _TextPreview({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    const limit = 6000;
+    final shown = text.length > limit ? text.substring(0, limit) : text;
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: ExpansionTile(
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Text('Extracted text', style: context.text.titleSmall),
+        subtitle: Text(
+          '${text.length} characters saved on this device',
+          style: context.text.bodySmall,
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SelectableText(
+            shown.replaceAll(RegExp(r'^# ', multiLine: true), ''),
+            style: context.text.bodySmall,
+          ),
+          if (text.length > limit)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Showing the first $limit characters.',
+                style: context.text.bodySmall?.copyWith(
+                  color: context.palette.muted,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
