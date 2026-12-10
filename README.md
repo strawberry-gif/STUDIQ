@@ -1,34 +1,104 @@
 # STUDIQ
 
-### Your Academic Life, Organized.
+**Your academic life, organized.**
 
-STUDIQ is a premium, offline-first student productivity app built with Flutter. It helps students manage their academic life in one place — from organizing subjects and schedules to tracking assignments, calculating grades, creating reviewers, and monitoring study progress.
-
-Designed with a calm, stationery-inspired interface, STUDIQ makes studying more organized, focused, and manageable.
+STUDIQ is an offline-first student study companion built with Flutter. It helps students turn their own learning materials into interactive study activities, track academic performance, and manage focused study sessions — all directly on their device.
 
 ## Features
 
-- **Dashboard** – View daily classes, upcoming deadlines, exams, and study progress.
-- **Subjects & Schedule** – Organize subjects and manage weekly class timetables.
-- **Assignments & Exams** – Track academic tasks, priorities, deadlines, and exam coverage.
-- **Grade Management** – Calculate weighted grades and simple averages.
-- **Notes** – Create, search, organize, and pin study notes.
-- **Study Timer** – Track focus sessions with a Pomodoro-style timer.
-- **Reviewers & Quizzes** – Create flashcards, multiple-choice questions, and true-or-false quizzes.
-- **Analytics** – Monitor study habits, academic performance, and task completion.
-- **Reminders** – Schedule class, assignment, exam, and personal reminders.
-- **Backup & Restore** – Export and restore academic data using JSON backups.
-- **Quill Companion** – A hand-painted owl companion that reacts to your academic activities.
-- **Light & Dark Themes** – Switch between warm ivory and plum or deep midnight themes.
+### Study Materials
 
-## Built With
+- Import PDF, DOCX, and TXT documents.
+- Extract readable text directly on your device.
+- Organize and manage imported reviewers.
+- Generate study activities from your uploaded materials.
 
-- Flutter
-- Dart
-- SQLite
-- Material 3
+### Interactive Study Activities
+
+Turn your reviewers into different ways to practice:
+
+- **Flashcards** – Review important concepts and definitions.
+- **Multiple Choice** – Test your understanding through questions and choices.
+- **True or False** – Practice identifying correct and incorrect statements.
+- **Identification** – Recall terms and concepts using your own knowledge.
+- **Matching** – Match related terms and information.
+- **Review Mistakes** – Practice questions you previously answered incorrectly.
+
+### GWA Tracker
+
+- Add and manage subjects.
+- Record grades and academic units.
+- Calculate semester and cumulative GWA.
+- Support different grading systems, including custom grading scales.
+- Monitor academic performance.
+
+### Focus Timer
+
+- Built-in Pomodoro timer.
+- Configurable focus and break durations.
+- Daily study goals.
+- Focus session history and statistics.
+- Local study notifications.
+
+### Offline-First Experience
+
+- No account registration.
+- No internet connection required for core features.
+- Local SQLite database.
+- Documents and study progress remain on your device.
+- No cloud-based AI processing.
+
+## Technology Stack
+
+| Technology                  | Purpose                      |
+| --------------------------- | ---------------------------- |
+| Flutter                     | Mobile application framework |
+| Dart                        | Programming language         |
+| SQLite                      | Local database               |
+| sqflite                     | SQLite integration           |
+| Syncfusion PDF              | PDF text extraction          |
+| Archive                     | DOCX file processing         |
+| XML                         | Word document parsing        |
+| File Picker                 | Document importing           |
+| Flutter Local Notifications | Study reminders              |
+| Plus Jakarta Sans           | Application typography       |
+
+## How Study Generation Works
+
+STUDIQ uses a local, rule-based study generation engine instead of an external AI service.
+
+When a document is uploaded:
+
+1. The application extracts readable text from the document.
+2. The extracted content is cleaned and organized.
+3. The study generator identifies potential facts, terms, and definitions.
+4. Suitable content is converted into flashcards and quiz questions.
+5. Generated activities are saved locally for future review.
+
+**Important:** Generated questions are based on the information found in your uploaded document. The application does not use an online AI model to generate or verify answers.
+
+## Supported Documents
+
+| Format      | Support                          |
+| ----------- | -------------------------------- |
+| PDF         | Selectable text                  |
+| DOCX        | Supported                        |
+| TXT         | Supported                        |
+| Scanned PDF | Not supported (OCR not included) |
+| DOC         | Not supported                    |
+
+Documents must contain sufficient readable text to generate study activities.
 
 ## Getting Started
+
+### Requirements
+
+- Flutter SDK
+- Dart SDK
+- Android Studio or Visual Studio Code
+- Android device or emulator
+
+### Installation
 
 Clone the repository:
 
@@ -36,7 +106,7 @@ Clone the repository:
 git clone https://github.com/strawberry-gif/STUDIQ.git
 ```
 
-Navigate to the project:
+Navigate to the project directory:
 
 ```bash
 cd STUDIQ
@@ -54,27 +124,34 @@ Run the application:
 flutter run
 ```
 
-## Build APK
+### Build APK
+
+Generate a release APK:
 
 ```bash
 flutter build apk --release
 ```
 
-The generated APK will be available at:
+The APK will be available at:
 
-`build/app/outputs/flutter-apk/app-release.apk`
+```text
+build/app/outputs/flutter-apk/app-release.apk
+```
 
-## Privacy
+## Data & Privacy
 
-STUDIQ is built with an offline-first approach.
+STUDIQ is designed around local data storage.
 
-- No account required.
-- No cloud synchronization.
-- No advertisements.
-- No analytics tracking.
-- No external AI services.
-- Academic data stays on your device unless you explicitly export a backup.
+Your imported documents, extracted text, generated study activities, quiz results, grades, and focus session records are stored locally using SQLite.
 
-## Platform Support
+The application does not require an online account or cloud-based AI service to use its core study features.
 
-Android is the primary supported platform. Other platforms may require additional configuration.
+Uninstalling the application or erasing its local data may permanently remove information stored on the device. Keep your own backups when necessary.
+
+
+---
+
+**STUDIQ**
+
+*Study smarter. Stay organized. Keep progressing.*
+
