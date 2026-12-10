@@ -6,32 +6,20 @@ on:
   push:
     branches:
       - main
-    paths:
-      - 'lib/**'
-      - 'assets/**'
-      - 'android/**'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
-      - '.github/workflows/android-release.yml'
 
 permissions:
   contents: write
 
-concurrency:
-  group: studiq-android-release
-  cancel-in-progress: false
-
 jobs:
   build:
-    name: Build STUDIQ APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Set up Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -39,8 +27,6 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -51,50 +37,24 @@ jobs:
 
       - name: Install Android SDK platform
         run: |
-          sdkmanager --channel=3 "platforms;android-37.0" "build-tools;37.0.0"
-          yes | sdkmanager --channel=3 --licenses
+          sdkmanager "platforms;android-37"
+          yes | sdkmanager --licenses
 
-      - name: Verify Android SDK
-        run: |
-          sdkmanager --list_installed
-          test -d "$ANDROID_HOME/platforms/android-37.0"
-          test -d "$ANDROID_HOME/build-tools/37.0.0"
-
-      - name: Check Flutter installation
-        run: flutter doctor -v
-
-      - name: Install Flutter dependencies
+      - name: Install dependencies
         run: flutter pub get
 
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Analyze project
+        run: flutter analyze
 
-      - name: Verify APK
-        run: |
-          test -f build/app/outputs/flutter-apk/app-release.apk
-          ls -lh build/app/outputs/flutter-apk/app-release.apk
+      - name: Build APK
+        run: flutter build apk --release
 
       - name: Rename APK
         run: cp build/app/outputs/flutter-apk/app-release.apk STUDIQ.apk
 
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: STUDIQ
           path: STUDIQ.apk
           if-no-files-found: error
-          retention-days: 14
-
-      - name: Publish latest STUDIQ APK
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: studiq-android
-          name: STUDIQ Android
-          body: |
-            Latest Android build of STUDIQ.
-
-            Download STUDIQ.apk and install it on your Android device.
-          files: STUDIQ.apk
-          overwrite_files: true
-          make_latest: true
-          fail_on_unmatched_files: true
