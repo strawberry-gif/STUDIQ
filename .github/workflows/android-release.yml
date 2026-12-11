@@ -92,3 +92,5 @@ jobs:
           files: release/STUDIQ.apk
           fail_on_unmatched_files: true
           generate_release_notes: true
+
+
