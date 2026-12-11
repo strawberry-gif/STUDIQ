@@ -38,8 +38,12 @@ jobs:
         run: flutter pub get
 
       - name: Run Tests
-        run: flutter test
-
+  run: |
+    if [ -d test ] && find test -type f -name '*_test.dart' -print -quit | grep -q .; then
+      flutter test
+    else
+      echo "No Flutter tests found. Skipping test execution."
+    fi
       - name: Build Release APK
         run: flutter build apk --release
 
