@@ -38,19 +38,23 @@ jobs:
         run: flutter pub get
 
       - name: Run Tests
-  run: |
-    if [ -d test ] && find test -type f -name '*_test.dart' -print -quit | grep -q .; then
-      flutter test
-    else
-      echo "No Flutter tests found. Skipping test execution."
-    fi
+        shell: bash
+        run: |
+          if [ -d test ] && find test -type f -name '*_test.dart' -print -quit | grep -q .; then
+            flutter test
+          else
+            echo "No Flutter tests found. Skipping test execution."
+          fi
+
       - name: Build Release APK
         run: flutter build apk --release
 
       - name: Prepare APK
+        shell: bash
         run: |
           mkdir -p release
           cp build/app/outputs/flutter-apk/app-release.apk release/STUDIQ.apk
+          ls -lh release/STUDIQ.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -72,18 +76,20 @@ jobs:
           fi
 
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Generated release tag: $TAG"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release_tag.outputs.tag }}
           name: STUDIQ ${{ steps.release_tag.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           body: |
             ## STUDIQ Android Release
 
             Automated Android APK build.
 
-            Download: STUDIQ.apk
+            Download the attached STUDIQ.apk.
 
             Commit: ${{ github.sha }}
           files: release/STUDIQ.apk
