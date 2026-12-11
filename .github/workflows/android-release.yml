@@ -1,130 +1,94 @@
-name: Build and Release STUDIQ APK
+```yaml
+name: STUDIQ Android Release
 
 on:
   push:
     branches:
       - main
     tags:
-      - 'v*'
+      - "v*"
   workflow_dispatch:
 
 permissions:
   contents: write
 
-env:
-  FLUTTER_VERSION: '3.47.2'
-
 jobs:
-  build-and-release:
-    name: Build Android APK and publish GitHub Release
+  build:
+    name: Build and Release STUDIQ APK
     runs-on: ubuntu-latest
-    timeout-minutes: 45
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up Java
-        uses: actions/setup-java@v5
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
-      - name: Set up Flutter
+      - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version: "3.47.2"
           channel: stable
           cache: true
 
-      - name: Install Android SDK 37
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-
-          if [ ! -x "$SDKMANAGER" ]; then
-            echo "::error::Android SDK manager not found: $SDKMANAGER"
-            exit 1
-          fi
-
-          set +e
-          yes | "$SDKMANAGER" --licenses >/dev/null
-          LICENSE_STATUS=${PIPESTATUS[1]}
-          set -e
-
-          if [ "$LICENSE_STATUS" -ne 0 ]; then
-            echo "::error::Failed to accept Android SDK licenses."
-            exit "$LICENSE_STATUS"
-          fi
-
-          "$SDKMANAGER" "platforms;android-37" "platform-tools"
-
-      - name: Show tool versions
+      - name: Show Environment
         run: |
           flutter --version
           java -version
           flutter doctor -v
 
-      - name: Get dependencies
+      - name: Install Dependencies
         run: flutter pub get
 
-      - name: Run tests
+      - name: Run Tests
         run: flutter test
 
-      - name: Build release APK
+      - name: Build Release APK
         run: flutter build apk --release
 
-      - name: Prepare STUDIQ.apk
-        shell: bash
+      - name: Rename APK
         run: |
-          set -euo pipefail
+          mkdir -p release
+          cp build/app/outputs/flutter-apk/app-release.apk release/STUDIQ.apk
 
-          APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
-
-          if [ ! -f "$APK_PATH" ]; then
-            echo "::error::Release APK was not generated."
-            exit 1
-          fi
-
-          cp "$APK_PATH" STUDIQ.apk
-          ls -lh STUDIQ.apk
-
-      - name: Determine release tag
-        id: release_meta
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          VERSION="$(grep '^version:' pubspec.yaml | awk '{print $2}' | tr -d "\"'")"
-          BASE_VERSION="${VERSION%%+*}"
-
-          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
-            TAG_NAME="$GITHUB_REF_NAME"
-          else
-            TAG_NAME="v${BASE_VERSION}-build.${GITHUB_RUN_NUMBER}"
-          fi
-
-          echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
-          echo "Release tag: $TAG_NAME"
-
-      - name: Upload APK as workflow artifact
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: STUDIQ
-          path: STUDIQ.apk
+          name: STUDIQ-APK
+          path: release/STUDIQ.apk
           if-no-files-found: error
           retention-days: 30
 
-      - name: Create GitHub Release and attach STUDIQ.apk
+      - name: Generate Release Tag
+        id: release_tag
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d '+' -f 1)
+            TAG="v${VERSION}-build.${GITHUB_RUN_NUMBER}"
+          fi
+
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Release tag: ${TAG}"
+
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.release_meta.outputs.tag_name }}
-          name: STUDIQ ${{ steps.release_meta.outputs.tag_name }}
-          generate_release_notes: true
-          make_latest: true
+          tag_name: ${{ steps.release_tag.outputs.tag }}
+          name: STUDIQ ${{ steps.release_tag.outputs.tag }}
+          body: |
+            ## STUDIQ Android Release
+
+            Automated Android APK build.
+
+            **Download:** STUDIQ.apk
+
+            Built from commit: ${{ github.sha }}
+          files: release/STUDIQ.apk
           fail_on_unmatched_files: true
-          files: STUDIQ.apk
+          generate_release_notes: true
