@@ -1,4 +1,4 @@
-```yaml
+
 name: STUDIQ Android Release
 
 on:
@@ -30,15 +30,9 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.47.2"
           channel: stable
+          flutter-version: "3.47.2"
           cache: true
-
-      - name: Show Environment
-        run: |
-          flutter --version
-          java -version
-          flutter doctor -v
 
       - name: Install Dependencies
         run: flutter pub get
@@ -49,7 +43,7 @@ jobs:
       - name: Build Release APK
         run: flutter build apk --release
 
-      - name: Rename APK
+      - name: Prepare APK
         run: |
           mkdir -p release
           cp build/app/outputs/flutter-apk/app-release.apk release/STUDIQ.apk
@@ -66,15 +60,14 @@ jobs:
         id: release_tag
         shell: bash
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
             TAG="${GITHUB_REF#refs/tags/}"
           else
             VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d '+' -f 1)
             TAG="v${VERSION}-build.${GITHUB_RUN_NUMBER}"
           fi
 
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "Release tag: ${TAG}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -86,23 +79,9 @@ jobs:
 
             Automated Android APK build.
 
-            **Download:** STUDIQ.apk
+            Download: STUDIQ.apk
 
-            Built from commit: ${{ github.sha }}
+            Commit: ${{ github.sha }}
           files: release/STUDIQ.apk
           fail_on_unmatched_files: true
           generate_release_notes: true
-
-
-
-
-
-
-
-
-
-
-
-
-
-
